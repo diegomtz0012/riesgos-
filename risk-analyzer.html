@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RiskAI — Analizador de Riesgos con IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#0f0f13;
+  --surface:#17171e;
+  --surface2:#1e1e28;
+  --border:#2a2a38;
+  --accent:#7c6ffa;
+  --accent2:#a78bfa;
+  --green:#34d399;
+  --amber:#fbbf24;
+  --red:#f87171;
+  --text:#f0f0f8;
+  --muted:#8b8ba7;
+  --font:'DM Sans',sans-serif;
+  --mono:'DM Mono',monospace;
+  --radius:12px;
+  --radius-sm:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.6}
+a{color:var(--accent2);text-decoration:none}
+
+/* ── Layout ── */
+.app{display:flex;flex-direction:column;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid var(--border);background:var(--surface)}
+.logo{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600;letter-spacing:-.3px}
+.logo-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(124,111,250,.4)}50%{box-shadow:0 0 0 6px rgba(124,111,250,0)}}
+.badge-beta{background:rgba(124,111,250,.15);color:var(--accent2);font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid rgba(124,111,250,.3)}
+main{flex:1;padding:32px;max-width:900px;margin:0 auto;width:100%}
+
+/* ── Progress ── */
+.progress-bar{display:none;align-items:center;gap:0;margin-bottom:28px}
+.pstep{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.pstep.active{color:var(--text);font-weight:500}
+.pstep.done{color:var(--green)}
+.pnum{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0;transition:all .3s}
+.pstep.active .pnum{border-color:var(--accent);background:rgba(124,111,250,.15);color:var(--accent)}
+.pstep.done .pnum{border-color:var(--green);background:rgba(52,211,153,.15);color:var(--green)}
+.pdiv{flex:1;height:1px;background:var(--border);margin:0 8px;min-width:20px;transition:background .3s}
+.pdiv.done{background:var(--green)}
+
+/* ── Cards ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:16px}
+.card-title{font-size:14px;font-weight:500;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card-title i{color:var(--accent);font-size:16px}
+
+/* ── Hero / Step 0 ── */
+.hero{text-align:center;padding:48px 0 32px}
+.hero-icon{width:72px;height:72px;border-radius:50%;background:rgba(124,111,250,.12);border:1px solid rgba(124,111,250,.25);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:30px;color:var(--accent)}
+.hero h1{font-size:28px;font-weight:600;letter-spacing:-.5px;margin-bottom:10px}
+.hero h1 span{color:var(--accent2)}
+.hero p{font-size:15px;color:var(--muted);max-width:500px;margin:0 auto 28px;line-height:1.7}
+.big-ta{width:100%;min-height:130px;font-family:var(--font);font-size:14px;line-height:1.7;resize:vertical;padding:14px 16px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface2);color:var(--text);transition:border-color .2s}
+.big-ta:focus{outline:none;border-color:var(--accent)}
+.big-ta::placeholder{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:center}
+.chip{padding:6px 14px;border-radius:20px;font-size:12px;border:1px solid var(--border);cursor:pointer;color:var(--muted);background:var(--surface2);transition:all .2s;display:flex;align-items:center;gap:5px}
+.chip:hover{border-color:var(--accent);color:var(--accent2);background:rgba(124,111,250,.08)}
+.btn-row{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.btn{padding:10px 24px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:var(--font);transition:all .2s}
+.btn:hover{border-color:var(--accent);color:var(--accent2);background:rgba(124,111,250,.08)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#6c5fe8;border-color:#6c5fe8}
+.err{font-size:13px;color:var(--red);margin-top:10px;text-align:center}
+
+/* ── Loading ── */
+.loading-area{text-align:center;padding:64px 0}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.load-title{font-size:18px;font-weight:500;margin-bottom:6px}
+.load-sub{font-size:13px;color:var(--muted);margin-bottom:24px}
+.load-steps-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;max-width:340px;margin:0 auto;text-align:left}
+.load-steps-box .ls-label{font-size:11px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em}
+.load-step-item{font-size:13px;color:var(--muted);padding:3px 0;display:flex;align-items:center;gap:8px}
+.load-step-item.done{color:var(--green)}
+.load-step-item.active{color:var(--text)}
+
+/* ── Grid ── */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:600px){.g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}.g3{grid-template-columns:1fr}}
+
+/* ── Metrics ── */
+.met{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px}
+.ml{font-size:11px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+.mv{font-size:22px;font-weight:600;letter-spacing:-.5px}
+.ms{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ── Badges ── */
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.02em}
+.ba{background:rgba(248,113,113,.12);color:#f87171;border:1px solid rgba(248,113,113,.25)}
+.bm{background:rgba(251,191,36,.12);color:#fbbf24;border:1px solid rgba(251,191,36,.25)}
+.bb{background:rgba(52,211,153,.12);color:#34d399;border:1px solid rgba(52,211,153,.25)}
+
+/* ── Risk rows ── */
+.rrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:6px;background:var(--surface2);transition:border-color .2s}
+.rrow:hover{border-color:rgba(124,111,250,.4)}
+.rname{flex:1;font-size:13px;line-height:1.4}
+.rcat{font-size:11px;color:var(--muted)}
+.rscore{font-size:13px;font-weight:600;min-width:22px;text-align:right;font-family:var(--mono)}
+.sbar-w{width:60px;height:4px;border-radius:2px;background:var(--border);flex-shrink:0}
+.sbar{height:4px;border-radius:2px}
+
+/* ── Heat map ── */
+.heat-wrap{display:flex;gap:8px;align-items:flex-start}
+.heat-yaxis{display:flex;flex-direction:column;justify-content:space-between;height:150px;padding:2px 0;font-size:10px;color:var(--muted)}
+.heat-grid{display:grid;grid-template-columns:repeat(5,28px);grid-template-rows:repeat(5,28px);gap:3px}
+.heat-xaxis{display:flex;justify-content:space-between;width:152px;margin-top:4px;font-size:10px;color:var(--muted)}
+.heat-cell{border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;cursor:default;transition:transform .15s}
+.heat-cell:hover{transform:scale(1.1)}
+
+/* ── PERT rows ── */
+.arow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:6px;background:var(--surface2)}
+.arow-name{flex:1;font-size:13px}
+.arow-vals{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.arow-stat{font-size:12px;font-family:var(--mono)}
+
+/* ── Prob table ── */
+.prob-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.prob-row:last-child{border-bottom:none}
+.prob-lbl{flex:1;font-size:13px;color:var(--muted)}
+.prob-val{font-size:15px;font-weight:600;font-family:var(--mono);min-width:52px;text-align:right}
+
+/* ── Semáforo ── */
+.semaforo{display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:var(--radius);margin-bottom:16px;font-size:15px;font-weight:500;border:1px solid}
+.sem-v{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.25);color:var(--green)}
+.sem-a{background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.25);color:var(--amber)}
+.sem-r{background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.25);color:var(--red)}
+.semaforo i{font-size:24px}
+
+/* ── Plan cards ── */
+.plan-item{border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;background:var(--surface2)}
+.plan-risk{font-size:13px;font-weight:500;margin-bottom:10px;color:var(--text)}
+.plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.plan-box{border-radius:var(--radius-sm);padding:10px 12px}
+.plan-mit{background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.15)}
+.plan-con{background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.15)}
+.plan-lbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.plan-lbl-m{color:var(--green)}
+.plan-lbl-c{color:var(--amber)}
+.plan-txt{font-size:12px;color:var(--muted);line-height:1.5}
+
+/* ── Edit table (step 2) ── */
+.edit-grid{display:grid;grid-template-columns:minmax(0,1fr) 100px 48px 48px 70px;gap:6px;margin-bottom:6px;align-items:center}
+.edit-header span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+input.num-input{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:var(--radius-sm);padding:6px;font-size:13px;text-align:center;width:100%;font-family:var(--mono)}
+input.num-input:focus{outline:none;border-color:var(--accent)}
+
+/* ── AI conclusion ── */
+.conclusion-text{font-size:14px;color:var(--muted);line-height:1.8}
+.conclusion-text strong{color:var(--text)}
+
+/* ── Legend ── */
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.legend-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+
+/* ── Footer ── */
+footer{text-align:center;padding:24px;font-size:12px;color:var(--muted);border-top:1px solid var(--border)}
+footer strong{color:var(--accent2)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    RiskAI
+    <span class="badge-beta">BETA</span>
+  </div>
+  <div style="font-size:12px;color:var(--muted)">Powered by Claude — Anthropic</div>
+</header>
+
+<main>
+
+<!-- Progress -->
+<div class="progress-bar" id="progress-bar">
+  <div class="pstep" id="ps1"><div class="pnum">1</div><span>Descripción</span></div>
+  <div class="pdiv" id="pd1"></div>
+  <div class="pstep" id="ps2"><div class="pnum">2</div><span>Revisión</span></div>
+  <div class="pdiv" id="pd2"></div>
+  <div class="pstep" id="ps3"><div class="pnum">3</div><span>Riesgos</span></div>
+  <div class="pdiv" id="pd3"></div>
+  <div class="pstep" id="ps4"><div class="pnum">4</div><span>PERT</span></div>
+  <div class="pdiv" id="pd4"></div>
+  <div class="pstep" id="ps5"><div class="pnum">5</div><span>Conclusión</span></div>
+</div>
+
+<!-- Step 0: Hero -->
+<div id="s0">
+  <div class="hero">
+    <div class="hero-icon"><i class="ti ti-shield-check"></i></div>
+    <h1>Análisis de riesgos <span>con IA</span></h1>
+    <p>Describe tu proyecto en lenguaje natural. La IA identificará riesgos, calculará scores P×I, estimará costos con PERT y generará un plan de respuesta completo — en segundos.</p>
+    <textarea class="big-ta" id="proj-desc" placeholder="Ej: Proyecto de producción de snacks congelados de guineo verde en Barranquilla, presupuesto $767 millones COP, 6 meses de duración, equipo de 8 personas, distribución en supermercados y venta directa digital..."></textarea>
+    <div class="chips">
+      <span class="chip" onclick="fill('food')"><i class="ti ti-burger"></i> Alimentos</span>
+      <span class="chip" onclick="fill('tech')"><i class="ti ti-device-laptop"></i> Software</span>
+      <span class="chip" onclick="fill('construction')"><i class="ti ti-building"></i> Construcción</span>
+      <span class="chip" onclick="fill('cayeyitos')"><i class="ti ti-star"></i> Cayeyitos (ejemplo)</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" onclick="startAnalysis()"><i class="ti ti-brain"></i> Analizar con IA</button>
+    </div>
+    <div class="err" id="s0-err"></div>
+  </div>
+</div>
+
+<!-- Step 1: Loading -->
+<div id="s1" style="display:none">
+  <div class="loading-area">
+    <div class="spinner"></div>
+    <div class="load-title" id="load-title">Analizando tu proyecto...</div>
+    <div class="load-sub" id="load-sub">La IA está procesando la información</div>
+    <div class="load-steps-box">
+      <div class="ls-label">Progreso</div>
+      <div id="load-steps-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Step 2: Edit risks -->
+<div id="s2" style="display:none">
+  <div class="card">
+    <div class="card-title"><i class="ti ti-list-check"></i> Riesgos identificados — revisa y ajusta si es necesario</div>
+    <div class="edit-grid edit-header" style="margin-bottom:8px">
+      <span>Riesgo</span><span>Categoría</span><span style="text-align:center">P</span><span style="text-align:center">I</span><span style="text-align:center">Score</span>
+    </div>
+    <div id="risks-edit"></div>
+    <div style="margin-top:16px">
+      <button class="btn primary" onclick="goStep(3)">Confirmar y ver resultados →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Step 3: Dashboard -->
+<div id="s3" style="display:none">
+  <div class="g4" id="met-grid"></div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-grid-dots"></i> Mapa de calor P×I</div>
+      <div class="heat-wrap">
+        <div class="heat-yaxis"><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+        <div>
+          <div class="heat-grid" id="heat-grid"></div>
+          <div class="heat-xaxis"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+          <div style="font-size:10px;color:var(--muted);text-align:center;margin-top:3px">Impacto →</div>
+        </div>
+      </div>
+      <div class="legend" style="margin-top:12px">
+        <span class="legend-item"><span class="legend-dot" style="background:#f87171"></span>Alto (≥11)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#fbbf24"></span>Medio (6-10)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#34d399"></span>Bajo (1-5)</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-alert-triangle"></i> Top riesgos críticos</div>
+      <div id="top-risks"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-chart-bar"></i> Distribución por categoría</div>
+    <div style="position:relative;width:100%;height:180px"><canvas id="catChart" role="img" aria-label="Riesgos por categoría">Gráfica de riesgos.</canvas></div>
+  </div>
+  <div style="text-align:right"><button class="btn primary" onclick="goStep(4)">Ver análisis PERT →</button></div>
+</div>
+
+<!-- Step 4: PERT -->
+<div id="s4" style="display:none">
+  <div class="card">
+    <div class="card-title"><i class="ti ti-math-function"></i> Estimación PERT por actividad</div>
+    <div id="pert-rows"></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-chart-line"></i> Distribución de costos totales</div>
+    <div class="g4" id="pert-mets" style="margin-bottom:16px"></div>
+    <div style="position:relative;width:100%;height:200px"><canvas id="pertChart" role="img" aria-label="Curva de distribución normal de costos">Distribución de costos.</canvas></div>
+    <div class="legend" style="margin-top:10px">
+      <span class="legend-item"><span class="legend-dot" style="background:rgba(52,211,153,.7)"></span>Bajo la media</span>
+      <span class="legend-item"><span class="legend-dot" style="background:rgba(251,191,36,.7)"></span>Sobre la media</span>
+      <span class="legend-item"><span class="legend-dot" style="background:rgba(248,113,113,.7)"></span>Zona de riesgo (+1σ)</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-percentage"></i> Probabilidades de cumplimiento presupuestal</div>
+    <div id="prob-tbl"></div>
+  </div>
+  <div style="text-align:right;margin-top:8px"><button class="btn primary" onclick="goStep(5)">Ver conclusión ejecutiva →</button></div>
+</div>
+
+<!-- Step 5: Conclusion -->
+<div id="s5" style="display:none">
+  <div id="semaforo-box"></div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-robot"></i> Conclusión ejecutiva</div>
+    <div class="conclusion-text" id="conclusion-box"></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-shield"></i> Plan de respuesta automático</div>
+    <div id="plan-box"></div>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+    <button class="btn" onclick="resetAll()"><i class="ti ti-refresh"></i> Nuevo análisis</button>
+    <button class="btn" onclick="goStep(3)"><i class="ti ti-chart-bar"></i> Ver matriz</button>
+    <button class="btn" onclick="goStep(4)"><i class="ti ti-math-function"></i> Ver PERT</button>
+  </div>
+</div>
+
+</main>
+
+<footer>
+  <strong>RiskAI</strong> — Herramienta académica de gestión de riesgos · Especialización en Gerencia de Proyectos · UniNorte BAQ
+</footer>
+</div>
+
+<script>
+const EXAMPLES={
+  cayeyitos:"Proyecto Cayeyitos: producción y comercialización de deditos de guineo verde (cayeye) congelados con relleno de queso costeño, sin conservantes. Ubicación: Barranquilla, Colombia. Presupuesto: $767 millones COP. Duración: 6 meses. Equipo: 8 personas (mujeres cabezas de hogar). Distribución en supermercados, tiendas de barrio y venta directa digital. Requiere registro INVIMA, cadena de frío, proveedores locales de guineo de la Zona Bananera del Magdalena.",
+  food:"Proyecto de producción de mermeladas artesanales para exportación a Europa. Presupuesto: $200 millones COP. Duración: 8 meses. Equipo: 5 personas. Requiere certificaciones sanitarias internacionales, empaque especializado y cadena logística fría.",
+  tech:"Desarrollo de una app móvil de pagos para pequeños comerciantes en Colombia. Presupuesto: $500 millones COP. Duración: 10 meses. Equipo: 12 personas. Requiere integración bancaria, cumplimiento SFC y campaña de adopción masiva.",
+  construction:"Construcción de edificio mixto de 8 pisos en Medellín. Presupuesto: $8.000 millones COP. Duración: 24 meses. 15 subcontratistas. Requiere licencia de construcción, estudio de suelos y coordinación con servicios públicos."
+};
+
+let STATE={risks:[],acts:[],semaforo:"amarillo",semaforo_razon:"",conclusion:"",plan:[]};
+let catChartI=null,pertChartI=null;
+const STEPS=["s0","s1","s2","s3","s4","s5"];
+
+function fill(k){document.getElementById("proj-desc").value=EXAMPLES[k]||""}
+
+function setProgress(n){
+  document.getElementById("progress-bar").style.display=n>0?"flex":"none";
+  for(let i=1;i<=5;i++){
+    const ps=document.getElementById("ps"+i);
+    const pd=document.getElementById("pd"+i);
+    if(ps) ps.className="pstep"+(i<n?" done":i===n?" active":"");
+    if(pd) pd.className="pdiv"+(i<n?" done":"");
+  }
+}
+
+function goStep(n){
+  STEPS.forEach((id,i)=>document.getElementById(id).style.display=i===n?"block":"none");
+  setProgress(n);
+  window.scrollTo({top:0,behavior:"smooth"});
+  if(n===3)renderDash();
+  if(n===4)renderPERT();
+  if(n===5)renderConclusion();
+}
+
+function sc(r){return r.p*r.i}
+function pri(s){return s>=11?"ALTA":s>=6?"MEDIA":"BAJA"}
+function pbadge(r){const s=sc(r),p=pri(s),cl=s>=11?"ba":s>=6?"bm":"bb";return`<span class="badge ${cl}">${p}</span>`}
+function bclr(s){return s>=11?"#f87171":s>=6?"#fbbf24":"#34d399"}
+
+async function startAnalysis(){
+  const desc=document.getElementById("proj-desc").value.trim();
+  if(desc.length<20){document.getElementById("s0-err").textContent="Por favor describe el proyecto con más detalle.";return}
+  document.getElementById("s0-err").textContent="";
+  goStep(1);
+
+  const loadSteps=["Leyendo descripción del proyecto","Identificando amenazas potenciales","Clasificando por categoría de riesgo","Calculando probabilidad e impacto (P×I)","Generando estimaciones PERT de costos","Preparando plan de respuesta","Calculando semáforo del proyecto"];
+  let li=0;
+  const el=document.getElementById("load-steps-list");
+  el.innerHTML="";
+  const iv=setInterval(()=>{
+    if(li<loadSteps.length){
+      if(li>0){
+        const prev=el.children[li-1];
+        if(prev){prev.className="load-step-item done";prev.innerHTML=`<i class="ti ti-check" style="color:var(--green);font-size:13px"></i>${loadSteps[li-1]}`}
+      }
+      const d=document.createElement("div");
+      d.className="load-step-item active";
+      d.innerHTML=`<i class="ti ti-loader" style="font-size:13px;animation:spin .8s linear infinite"></i>${loadSteps[li]}`;
+      el.appendChild(d);
+      li++;
+    } else clearInterval(iv);
+  },900);
+
+  const prompt=`Analiza este proyecto y devuelve ÚNICAMENTE un JSON válido sin backticks ni texto adicional:
+Proyecto: "${desc}"
+
+JSON requerido:
+{"projectName":"nombre corto","risks":[{"id":1,"category":"Técnico|Financiero|Regulatorio|Operacional|Comercial|RRHH|Logística|Externo","risk":"descripción","cause":"causa","effect":"efecto","p":3,"i":4}],"activities":[{"name":"nombre","o":10,"m":15,"p":22,"dist":"beta"}],"semaforo":"verde|amarillo|rojo","semaforo_razon":"razón breve","conclusion":"análisis en 3 párrafos: diagnóstico, exposición financiera, recomendaciones","plan":[{"risk":"riesgo corto","mitigacion":"acción preventiva","contingencia":"acción reactiva"}]}
+
+Reglas: 8-12 riesgos, 4-7 actividades, costos realistas en miles COP según el presupuesto mencionado, plan para los 5 riesgos más altos.`;
+
+  let raw="";
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:2500,messages:[{role:"user",content:prompt}]})});
+    const d=await r.json();
+    raw=d.content?.map(c=>c.text||"").join("")||"";
+  }catch(e){raw=""}
+
+  clearInterval(iv);
+  el.querySelectorAll(".load-step-item").forEach(el=>{el.className="load-step-item done";el.querySelector("i").className="ti ti-check";el.querySelector("i").style.color="var(--green)"});
+
+  let data={};
+  try{data=JSON.parse(raw.replace(/```json|```/g,"").trim())}
+  catch(e){data={projectName:"Proyecto analizado",risks:fallbackRisks(),activities:fallbackActs(),semaforo:"amarillo",semaforo_razon:"Riesgos moderados detectados.",conclusion:"El proyecto presenta un perfil de riesgo moderado. Se recomienda implementar controles preventivos y mantener una reserva de contingencia del 15-20%. El equipo debe monitorear activamente los riesgos identificados.",plan:[]}}
+
+  STATE.risks=(data.risks||fallbackRisks()).map((r,i)=>({...r,id:i+1}));
+  STATE.acts=data.activities||fallbackActs();
+  STATE.semaforo=data.semaforo||"amarillo";
+  STATE.semaforo_razon=data.semaforo_razon||"";
+  STATE.conclusion=data.conclusion||"";
+  STATE.plan=data.plan||[];
+
+  renderEditRisks();
+  setTimeout(()=>goStep(2),600);
+}
+
+function fallbackRisks(){return[
+  {id:1,category:"Financiero",risk:"Sobrecosto en materias primas",cause:"Inflación",effect:"Reducción de margen",p:3,i:4},
+  {id:2,category:"Operacional",risk:"Retrasos en producción",cause:"Personal no capacitado",effect:"Incumplimiento de plazos",p:3,i:3},
+  {id:3,category:"Regulatorio",risk:"Demoras en permisos sanitarios",cause:"Burocracia institucional",effect:"Retraso en operaciones",p:2,i:4},
+  {id:4,category:"Comercial",risk:"Baja demanda inicial",cause:"Desconocimiento de marca",effect:"Ingresos menores al proyectado",p:3,i:3},
+  {id:5,category:"Logística",risk:"Falla en cadena de suministro",cause:"Proveedor único",effect:"Paralización de producción",p:2,i:5},
+]}
+function fallbackActs(){return[
+  {name:"Diseño y desarrollo",o:50,m:80,p:120,dist:"beta"},
+  {name:"Producción piloto",o:80,m:110,p:150,dist:"beta"},
+  {name:"Marketing y lanzamiento",o:30,m:50,p:80,dist:"normal"},
+  {name:"Trámites y permisos",o:20,m:35,p:60,dist:"beta"},
+]}
+
+function renderEditRisks(){
+  document.getElementById("risks-edit").innerHTML=STATE.risks.map((r,i)=>`
+    <div class="edit-grid" style="margin-bottom:7px">
+      <span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.risk}">${r.risk}</span>
+      <span style="font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.category}</span>
+      <input class="num-input" type="number" min="1" max="5" value="${r.p}" oninput="STATE.risks[${i}].p=Math.min(5,Math.max(1,+this.value));renderEditRisks()">
+      <input class="num-input" type="number" min="1" max="5" value="${r.i}" oninput="STATE.risks[${i}].i=Math.min(5,Math.max(1,+this.value));renderEditRisks()">
+      <div style="text-align:center">${pbadge(r)}</div>
+    </div>`).join("");
+}
+
+function renderDash(){
+  const R=STATE.risks;
+  const alta=R.filter(r=>sc(r)>=11).length;
+  const avg=R.length?R.reduce((a,r)=>a+sc(r),0)/R.length:0;
+  const mx=R.length?Math.max(...R.map(r=>sc(r))):0;
+  document.getElementById("met-grid").innerHTML=`
+    <div class="met"><div class="ml">Total riesgos</div><div class="mv">${R.length}</div></div>
+    <div class="met"><div class="ml">Riesgos altos</div><div class="mv" style="color:var(--red)">${alta}</div></div>
+    <div class="met"><div class="ml">Score promedio</div><div class="mv">${avg.toFixed(1)}</div></div>
+    <div class="met"><div class="ml">Score máximo</div><div class="mv">${mx}</div></div>`;
+  renderHeat(R);renderTopRisks(R);renderCatChart(R);
+}
+
+function renderHeat(R){
+  const g=document.getElementById("heat-grid");g.innerHTML="";
+  for(let p=5;p>=1;p--){for(let i=1;i<=5;i++){
+    const s=p*i,cnt=R.filter(r=>r.p===p&&r.i===i).length;
+    const bg=s>=11?"rgba(248,113,113,.25)":s>=6?"rgba(251,191,36,.2)":"rgba(52,211,153,.15)";
+    const tc=s>=11?"#f87171":s>=6?"#fbbf24":"#34d399";
+    const brd=s>=11?"rgba(248,113,113,.4)":s>=6?"rgba(251,191,36,.3)":"rgba(52,211,153,.25)";
+    const d=document.createElement("div");
+    d.className="heat-cell";
+    d.style.cssText=`background:${bg};color:${tc};border:1px solid ${brd}`;
+    d.title=`P=${p}, I=${i}: ${cnt} riesgo(s)`;
+    d.textContent=cnt||"";
+    g.appendChild(d);
+  }}
+}
+
+function renderTopRisks(R){
+  const top=[...R].sort((a,b)=>sc(b)-sc(a)).slice(0,5);
+  document.getElementById("top-risks").innerHTML=top.map(r=>`
+    <div class="rrow">
+      <div style="flex:1;min-width:0">
+        <div class="rname" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.risk}</div>
+        <div class="rcat">${r.category}</div>
+      </div>
+      <div class="sbar-w"><div class="sbar" style="width:${Math.round(sc(r)/25*100)}%;background:${bclr(sc(r))}"></div></div>
+      <span class="rscore" style="color:${bclr(sc(r))}">${sc(r)}</span>
+      ${pbadge(r)}
+    </div>`).join("");
+}
+
+function renderCatChart(R){
+  const cats=[...new Set(R.map(r=>r.category))];
+  const palette=["#7c6ffa","#f87171","#fbbf24","#34d399","#60a5fa","#f472b6","#a78bfa","#4ade80"];
+  if(catChartI)catChartI.destroy();
+  catChartI=new Chart(document.getElementById("catChart"),{
+    type:"bar",
+    data:{labels:cats,datasets:[{data:cats.map(c=>R.filter(r=>r.category===c).length),backgroundColor:cats.map((_,i)=>palette[i%palette.length]),borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{
+      x:{ticks:{color:"#8b8ba7",font:{size:11},maxRotation:35,autoSkip:false},grid:{color:"rgba(255,255,255,.04)"}},
+      y:{ticks:{color:"#8b8ba7",stepSize:1},grid:{color:"rgba(255,255,255,.04)"}}
+    }}
+  });
+}
+
+function pertMean(o,m,p){return(o+4*m+p)/6}
+function pertStd(o,p){return(p-o)/6}
+function normalCDF(z){
+  const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p2=0.3275911;
+  const sign=z<0?-1:1,x=Math.abs(z)/Math.sqrt(2),t=1/(1+p2*x);
+  const y=1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);
+  return 0.5*(1+sign*y);
+}
+
+function renderPERT(){
+  const A=STATE.acts;
+  document.getElementById("pert-rows").innerHTML=A.map(a=>{
+    const mean=pertMean(a.o,a.m,a.p),std=pertStd(a.o,a.p);
+    const badge=a.dist==='beta'?`<span class="badge bb">PERT Beta</span>`:`<span class="badge" style="background:rgba(96,165,250,.12);color:#60a5fa;border:1px solid rgba(96,165,250,.25)">Normal</span>`;
+    return`<div class="arow">
+      <span class="arow-name">${a.name}</span>${badge}
+      <span class="arow-vals">O:${a.o} M:${a.m} P:${a.p}</span>
+      <span class="arow-stat">μ=<strong>${mean.toFixed(1)}</strong></span>
+      <span class="arow-stat">σ=<strong>${std.toFixed(1)}</strong></span>
+    </div>`;
+  }).join("");
+
+  const tMean=A.reduce((a,b)=>a+pertMean(b.o,b.m,b.p),0);
+  const tStd=Math.sqrt(A.reduce((a,b)=>a+Math.pow(pertStd(b.o,b.p),2),0));
+  const tOpt=A.reduce((a,b)=>a+b.o,0),tPes=A.reduce((a,b)=>a+b.p,0);
+
+  document.getElementById("pert-mets").innerHTML=`
+    <div class="met"><div class="ml">Media total (μ)</div><div class="mv">$${tMean.toFixed(0)}K</div></div>
+    <div class="met"><div class="ml">Desv. estándar (σ)</div><div class="mv">${tStd.toFixed(1)}</div></div>
+    <div class="met"><div class="ml">Optimista</div><div class="mv" style="color:var(--green)">$${tOpt}K</div></div>
+    <div class="met"><div class="ml">Pesimista</div><div class="mv" style="color:var(--red)">$${tPes}K</div></div>`;
+
+  const lo=Math.max(0,tMean-3.5*tStd),hi=tMean+3.5*tStd,steps=60;
+  const lbls=[],data=[],bg=[];
+  for(let i=0;i<=steps;i++){
+    const x=lo+i*(hi-lo)/steps,z=(x-tMean)/tStd;
+    lbls.push(x.toFixed(0));
+    data.push((1/(tStd*Math.sqrt(2*Math.PI)))*Math.exp(-0.5*z*z));
+    bg.push(z>1?"rgba(248,113,113,.7)":z>0?"rgba(251,191,36,.7)":"rgba(52,211,153,.7)");
+  }
+  if(pertChartI)pertChartI.destroy();
+  pertChartI=new Chart(document.getElementById("pertChart"),{
+    type:"bar",
+    data:{labels:lbls,datasets:[{data,backgroundColor:bg,borderWidth:0,barPercentage:1,categoryPercentage:1}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{
+      x:{ticks:{maxTicksLimit:6,color:"#8b8ba7",callback:(v,i)=>lbls[i]?Number(lbls[i]).toFixed(0):''},grid:{display:false}},
+      y:{display:false}
+    }}
+  });
+
+  const scens=[
+    {lbl:`Muy optimista — $${(tMean-tStd).toFixed(0)}K`,z:-1},
+    {lbl:`Presupuesto base — $${tMean.toFixed(0)}K`,z:0},
+    {lbl:`+1 desviación — $${(tMean+tStd).toFixed(0)}K`,z:1},
+    {lbl:`+2 desviaciones — $${(tMean+2*tStd).toFixed(0)}K`,z:2},
+  ];
+  document.getElementById("prob-tbl").innerHTML=scens.map(s=>{
+    const pct=(normalCDF(s.z)*100).toFixed(1);
+    const clr=pct>75?"var(--green)":pct>50?"var(--amber)":"var(--red)";
+    return`<div class="prob-row"><span class="prob-lbl">P(costo ≤ ${s.lbl})</span><span class="prob-val" style="color:${clr}">${pct}%</span></div>`;
+  }).join("");
+}
+
+function renderConclusion(){
+  const sem=STATE.semaforo||"amarillo";
+  const cl=sem==="verde"?"sem-v":sem==="rojo"?"sem-r":"sem-a";
+  const ic=sem==="verde"?"ti-circle-check":sem==="rojo"?"ti-alert-circle":"ti-alert-triangle";
+  const txt=sem==="verde"?"Semáforo verde — riesgo controlado":sem==="rojo"?"Semáforo rojo — acción inmediata requerida":"Semáforo amarillo — monitoreo activo necesario";
+  document.getElementById("semaforo-box").innerHTML=`
+    <div class="semaforo ${cl}">
+      <i class="ti ${ic}"></i>
+      <div><div>${txt}</div><div style="font-size:13px;font-weight:400;margin-top:2px;opacity:.85">${STATE.semaforo_razon}</div></div>
+    </div>`;
+  document.getElementById("conclusion-box").innerHTML=(STATE.conclusion||"Sin conclusión generada.").replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>").replace(/\n/g,"<br>");
+  document.getElementById("plan-box").innerHTML=(STATE.plan||[]).map((p,i)=>`
+    <div class="plan-item">
+      <div class="plan-risk">${i+1}. ${p.risk}</div>
+      <div class="plan-grid">
+        <div class="plan-box plan-mit"><div class="plan-lbl plan-lbl-m"><i class="ti ti-shield-check" style="font-size:11px"></i> Mitigación</div><div class="plan-txt">${p.mitigacion}</div></div>
+        <div class="plan-box plan-con"><div class="plan-lbl plan-lbl-c"><i class="ti ti-bolt" style="font-size:11px"></i> Contingencia</div><div class="plan-txt">${p.contingencia}</div></div>
+      </div>
+    </div>`).join("")||"<p style='font-size:13px;color:var(--muted)'>Plan no disponible.</p>";
+}
+
+function resetAll(){
+  STATE={risks:[],acts:[],semaforo:"amarillo",semaforo_razon:"",conclusion:"",plan:[]};
+  document.getElementById("proj-desc").value="";
+  goStep(0);
+}
+</script>
+</body>
+</html>
